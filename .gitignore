@@ -1,0 +1,12 @@
+.env*
+.venv/
+__pycache__/
+node_modules/
+*.p12
+*.mobileprovision
+*.pem
+*.key
+*.ipa
+*.log
+*.csv
+*.zip

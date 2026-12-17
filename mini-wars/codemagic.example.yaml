@@ -1,0 +1,43 @@
+workflows:
+  ios-check:
+    name: Mini Wars - unsigned simulator check
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: latest
+    scripts:
+      - name: Check project and compile
+        script: |
+          set -eu
+          plutil -lint MiniWars/Info.plist
+          xcodebuild -project MiniWars.xcodeproj -scheme MiniWars -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+  ios-testflight:
+    name: Mini Wars - internal TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: ExampleIntegration
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.miniwars
+    scripts:
+      - name: Check game logic and maps
+        script: node tests/smoke.cjs
+      - name: Select profiles and set unique build number
+        script: |
+          set -eu
+          xcode-project use-profiles
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" MiniWars.xcodeproj/project.pbxproj
+      - name: Archive and export
+        script: |
+          xcode-project build-ipa --project MiniWars.xcodeproj --scheme MiniWars
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
